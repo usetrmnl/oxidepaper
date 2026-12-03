@@ -1,0 +1,17 @@
+.git
+.github
+.idea
+.DS_Store
+.env
+.env.*
+!.env.example
+target
+node_modules
+.vite
+public/build
+public/hot
+bootstrap/ssr
+storage/app/*
+storage/logs/*
+compose*.yaml
+Dockerfile

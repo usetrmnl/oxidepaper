@@ -1,0 +1,8 @@
+# Builds the image from this checkout instead of pulling it. Layer it on either compose file:
+#   docker compose -f compose.yaml -f compose.local.yaml up -d --build
+
+services:
+    app:
+        build: .
+    scheduler:
+        build: .

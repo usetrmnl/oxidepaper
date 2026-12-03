@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <link rel="stylesheet" href="https://trmnl.com/css/{{ framework_version }}/plugins.css">
+        <script src="https://trmnl.com/js/{{ framework_version }}/plugins.js"></script>
+    </head>
+    <body class="environment trmnl">
+        <div class="screen {{ screen_classes }}">
+            {% if mashup_layout %}
+            <div class="mashup mashup--{{ mashup_layout }}">
+                {% for view in views %}
+                {% if view.cell_classes %}<div class="mashup-cell {{ view.cell_classes }}">{% endif %}
+                <div class="view {{ view.size_class }}">
+                    {{ view.content|safe }}
+                </div>
+                {% if view.cell_classes %}</div>{% endif %}
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="view view--full">
+                {{ views[0].content|safe }}
+            </div>
+            {% endif %}
+        </div>
+    </body>
+</html>

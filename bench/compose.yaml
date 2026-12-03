@@ -1,0 +1,66 @@
+# Benchmark stack. run.sh brings up one app at a time (profile oxide or lara) plus the tools sidecar.
+name: paperbench
+
+x-limits: &limits
+    cpus: ${BENCH_CPUS:-2}
+    mem_limit: ${BENCH_MEMORY:-1g}
+
+x-oxide: &oxide
+    <<: *limits
+    image: ${OXIDE_IMAGE:-bench/oxidepaper}
+    init: true
+    profiles: [oxide]
+    # As in the production compose.yaml: trmnl-liquid-cli unpacks its Ruby runtime into an exec-enabled /tmp.
+    tmpfs:
+        - /tmp:exec
+    environment:
+        APP_KEY: base64:kz9mK0n9hJ5u0n5iY6vM0kJ2wq0W8e1nqVvYB8b6V3Q=
+        APP_URL: http://oxide-app:8000
+    volumes:
+        - oxide-storage:/app/storage
+        - bench:/bench:ro
+
+services:
+    oxide-app:
+        <<: *oxide
+
+    oxide-scheduler:
+        <<: *oxide
+        command: ['schedule:work']
+        healthcheck:
+            disable: true
+        depends_on:
+            oxide-app:
+                condition: service_healthy
+
+    lara-app:
+        <<: *limits
+        image: ${LARA_IMAGE:-bench/larapaper}
+        profiles: [lara]
+        environment:
+            APP_KEY: base64:zzPXBQPlgn0NHwVBTVG0B//8P/PVwVnBp2gk0ZWR0+k=
+            APP_URL: http://lara-app:8080
+            PHP_OPCACHE_ENABLE: '1'
+            DB_DATABASE: database/storage/database.sqlite
+            # The http phase sets this to `array`, which resets the 60/min device-api rate limiter on every request.
+            CACHE_STORE: ${LARA_CACHE_STORE:-database}
+        volumes:
+            - lara-db:/var/www/html/database/storage
+            - lara-images:/var/www/html/storage/app/public/images/generated
+            - bench:/bench:ro
+
+    tools:
+        build: tools
+        image: bench/tools
+        init: true
+        volumes:
+            - oxide-storage:/oxide-storage
+            - lara-db:/lara-db
+            - lara-images:/lara-images
+            - bench:/bench
+
+volumes:
+    oxide-storage:
+    lara-db:
+    lara-images:
+    bench:

@@ -1,0 +1,7 @@
+*
+!.gitignore
+# The run the top-level README cites: keep its report and images, not the raw samples.
+!2026-12-28-2258/
+!2026-12-28-2258/report.md
+!2026-12-28-2258/images/
+!2026-12-28-2258/images/**

@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+@import '@fluxui-dev/react/flux.css';
+@import 'highlight.js/styles/github-adaptive.css' layer(components);
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@theme {
+    --font-sans:
+        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+    --color-accent: #f8654b;
+    --color-accent-content: #e0472d;
+    --color-accent-foreground: var(--color-white);
+}
+
+@layer theme {
+    .dark {
+        --color-accent: #f8654b;
+        --color-accent-content: #f8654b;
+        --color-accent-foreground: var(--color-white);
+    }
+}

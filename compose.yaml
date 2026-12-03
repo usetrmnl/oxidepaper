@@ -1,0 +1,88 @@
+# OxidePaper with the BYOS transform runner for recipe transforms.
+# Set up without cloning: curl -fsSL https://raw.githubusercontent.com/usetrmnl/oxidepaper/main/install.sh | sh
+#   docker compose up -d
+# Without transforms: docker compose -f compose.without-transform.yaml up -d
+# Build from source: docker compose -f compose.yaml -f compose.local.yaml up -d --build
+
+x-app: &app
+    image: ${OXIDEPAPER_IMAGE:-ghcr.io/usetrmnl/oxidepaper:latest}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+        # trmnl-liquid-cli loads its Ruby native extensions from the temp dir, so it can't be noexec.
+        - /tmp:exec
+    cap_drop:
+        - ALL
+    security_opt:
+        - no-new-privileges:true
+    mem_limit: ${APP_MEMORY_LIMIT:-1g}
+    pids_limit: ${APP_PIDS_LIMIT:-512}
+    volumes:
+        - storage:/app/storage
+    logging:
+        driver: json-file
+        options:
+            max-size: 10m
+            max-file: '5'
+    environment: &app-environment
+        APP_KEY: ${APP_KEY:?Set APP_KEY in .env (generate with docker run --rm ghcr.io/usetrmnl/oxidepaper key:generate --show)}
+        APP_URL: ${APP_URL:-http://localhost:8000}
+        LOG_LEVEL: ${LOG_LEVEL:-info}
+        LOG_FORMAT: ${LOG_FORMAT:-text}
+        TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+        TRMNL_BASE_URL: ${TRMNL_BASE_URL:-https://trmnl.com}
+        TRANSFORM_RUNNER_URL: http://transform-runner:3000
+        TRANSFORM_RUNNER_TOKEN: ${TRANSFORM_RUNNER_TOKEN:-}
+        TRANSFORM_TIMEOUT_SECONDS: ${TRANSFORM_TIMEOUT_SECONDS:-5}
+    networks:
+        - default
+        - transform
+
+services:
+    app:
+        <<: *app
+        ports:
+            - '${APP_PORT:-8000}:8000'
+
+    scheduler:
+        <<: *app
+        command: ['schedule:work']
+        healthcheck:
+            disable: true
+        depends_on:
+            app:
+                condition: service_healthy
+
+    transform-runner:
+        image: ghcr.io/bnussbau/byos-transform-runner:${TRANSFORM_RUNNER_VERSION:-0.1}
+        restart: unless-stopped
+        environment:
+            TRANSFORM_API_KEY: ${TRANSFORM_RUNNER_TOKEN:-}
+            TRANSFORM_TIMEOUT: ${TRANSFORM_TIMEOUT_SECONDS:-5}
+        # bubblewrap needs unprivileged user namespaces, which Docker's default seccomp and AppArmor profiles block.
+        security_opt:
+            - seccomp=unconfined
+            - apparmor=unconfined
+            - no-new-privileges:true
+        cap_drop:
+            - ALL
+        read_only: true
+        tmpfs:
+            - /tmp
+        pids_limit: 256
+        mem_limit: 1g
+        logging:
+            driver: json-file
+            options:
+                max-size: 10m
+                max-file: '5'
+        # Transforms run untrusted code with network access: keep them off the app's default network.
+        networks:
+            - transform
+
+networks:
+    transform:
+
+volumes:
+    storage:

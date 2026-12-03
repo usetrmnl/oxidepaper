@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <link rel="stylesheet" href="https://trmnl.com/css/3.4.0/plugins.css">
+        <script src="https://trmnl.com/js/3.4.0/plugins.js"></script>
+    </head>
+    <body class="environment trmnl">
+        <div class="screen {{ screen_classes }}">
+            <div class="view view--full">
+                <div class="layout layout--col layout--center gap--large">
+                    <span class="value value--xlarge text--center">Welcome</span>
+                    <span class="description text--center">Approve this Device ID in the Devices tab at {{ server_url }}</span>
+                    <div class="outline px--12 py--2">
+                        <span class="value value--xxlarge">{{ friendly_id }}</span>
+                    </div>
+                </div>
+                <div class="title_bar">
+                    <span class="title">{{ app_name }}</span>
+                    <span class="instance">Setup</span>
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

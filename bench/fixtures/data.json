@@ -1,0 +1,17 @@
+{
+    "headline": "Hello, e-paper",
+    "subtitle": "Rendered for the benchmark",
+    "stats": [
+        { "label": "Requests", "value": "12,480" },
+        { "label": "Errors", "value": "3" },
+        { "label": "Uptime", "value": "99.98%" }
+    ],
+    "rows": [
+        { "item": "Kitchen display", "owner": "Alex", "status": "Online", "ok": true, "updated": "2 min ago" },
+        { "item": "Hallway", "owner": "Sam", "status": "Online", "ok": true, "updated": "5 min ago" },
+        { "item": "Office", "owner": "Robin", "status": "Low battery", "ok": false, "updated": "12 min ago" },
+        { "item": "Garage", "owner": "Kai", "status": "Online", "ok": true, "updated": "15 min ago" },
+        { "item": "Bedroom", "owner": "Jo", "status": "Offline", "ok": false, "updated": "1 h ago" },
+        { "item": "Studio", "owner": "Mika", "status": "Online", "ok": true, "updated": "1 h ago" }
+    ]
+}
