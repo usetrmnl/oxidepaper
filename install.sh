@@ -51,6 +51,13 @@ ask() {
     echo "${answer:-$2}"
 }
 
+is_loopback() {
+    case ${1#*://} in
+        localhost | localhost[:/]* | 127.* | "[::1]"*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 mkdir -p "$dir"
 cd "$dir"
 
@@ -63,10 +70,17 @@ if [ -f .env ]; then
 else
     download "$base_url/.env.docker.example" .env.tmp
 
-    app_port=${APP_PORT:-8000}
+    app_port=${APP_PORT:-4567}
     app_url=${APP_URL:-}
     if [ -z "$app_url" ] && (: < /dev/tty) 2> /dev/null; then
         app_port=$(ask "Port to publish OxidePaper on" "$app_port")
+        cat > /dev/tty << EOF
+
+Warning: a TRMNL device can't reach localhost over the network. Enter one of these instead:
+  - On your network:         this machine's address, e.g. http://192.168.1.10:$app_port
+  - Behind a reverse proxy:  the proxy's public URL, e.g. https://oxidepaper.example.com
+                             (the proxy itself can still forward to localhost:$app_port)
+EOF
         app_url=$(ask "URL your TRMNL devices reach OxidePaper at" "http://localhost:$app_port")
     fi
     app_url=${app_url:-http://localhost:$app_port}
@@ -99,16 +113,25 @@ docker compose pull
 docker compose up -d
 
 app_url=$(awk -F= '/^APP_URL=/ { print substr($0, index($0, "=") + 1) }' .env)
+app_url=${app_url:-http://localhost:8000}
 
 cat << EOF
 
-OxidePaper is running. Open ${app_url:-http://localhost:8000} and finish the setup wizard.
+OxidePaper is running. Open $app_url and finish the setup wizard.
 
   Directory:  $(pwd)
   Settings:   .env (edit, then run: docker compose up -d)
   Update:     docker compose pull && docker compose up -d
   Logs:       docker compose logs -f app
 
-Devices need APP_URL to be an address they can reach, not localhost.
 Back up the storage volume, which holds the database and rendered screens.
 EOF
+
+if is_loopback "$app_url"; then
+    cat >&2 << EOF
+
+Warning: APP_URL is $app_url, which TRMNL devices can't reach from the network.
+Set it in .env to this machine's network address or, behind a reverse proxy, to the proxy's
+public URL. Then run: docker compose up -d
+EOF
+fi

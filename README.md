@@ -88,7 +88,7 @@ docker compose -f compose.yaml -f compose.local.yaml up -d --build
 
 </details>
 
-Open `APP_URL` (default `http://localhost:8000`) and finish the setup wizard, which asks for the admin password. Until setup is finished, or if you choose no password, anyone who can reach the port is logged in as admin. Change or turn off the password later under **Settings** → **Security**.
+Open `APP_URL` (default `http://localhost:4567` with the install script, `http://localhost:8000` in a manual setup) and finish the setup wizard, which asks for the admin password. Until setup is finished, or if you choose no password, anyone who can reach the port is logged in as admin. Change or turn off the password later under **Settings** → **Security**.
 
 `compose.yaml` runs the web server, the scheduler, and the [BYOS transform runner](https://github.com/bnussbau/byos-transform-runner) for recipe transforms. The runner is only reachable on compose's internal `transform` network. `TRANSFORM_RUNNER_TOKEN` is a shared secret between the app and the runner. The install script generates it, and in a manual setup you can set it to the output of `openssl rand -hex 32`. `compose.without-transform.yaml` runs without transforms. The install script saves it as `compose.yaml` when you pass `--without-transform`.
 
