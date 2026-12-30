@@ -56,11 +56,18 @@ You don't need to clone the repository. The install script creates an `oxidepape
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/usetrmnl/oxidepaper/main/install.sh | sh
-# without recipe transforms:
-curl -fsSL https://raw.githubusercontent.com/usetrmnl/oxidepaper/main/install.sh | sh -s -- --without-transform
 ```
 
 Set `OXIDEPAPER_DIR` to install somewhere else and `OXIDEPAPER_REF` to use the files from another branch or tag. Running the script again refreshes `compose.yaml` and keeps your `.env`. Back up `.env`: without its `APP_KEY`, encrypted data can't be read.
+
+<details>
+<summary><strong>Install without recipe transforms</strong></summary>
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/usetrmnl/oxidepaper/main/install.sh | sh -s -- --without-transform
+```
+
+</details>
 
 <details>
 <summary><strong>Manual setup</strong></summary>
