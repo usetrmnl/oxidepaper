@@ -10,6 +10,13 @@ pub fn is_local() -> bool {
     is_local_url(&app_url())
 }
 
+/// Whether `APP_URL` uses HTTPS.
+pub fn is_https() -> bool {
+    app_url()
+        .get(..8)
+        .is_some_and(|scheme| scheme.eq_ignore_ascii_case("https://"))
+}
+
 fn is_local_url(url: &str) -> bool {
     let authority = url.split_once("://").map_or(url, |(_, rest)| rest);
     let authority = authority.split(['/', '?', '#']).next().unwrap_or_default();
