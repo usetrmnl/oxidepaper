@@ -23,7 +23,7 @@ export interface Screen {
     data_strategy: RecipeStrategy;
     polling_url: string | null;
     polling_verb: 'get' | 'post';
-    configuration: Record<string, string | number | boolean | null>;
+    configuration: Record<string, string | number | boolean | string[] | null>;
     data_payload: unknown;
     data_stale_minutes: number;
     data_payload_updated_at: string | null;
@@ -46,6 +46,8 @@ export interface CustomField {
     placeholder?: string;
     default?: unknown;
     optional?: boolean;
+    /** Whether a select takes several options, stored as an array. */
+    multiple?: boolean;
     options?: (string | number | boolean | Record<string, string | number | boolean>)[];
 }
 

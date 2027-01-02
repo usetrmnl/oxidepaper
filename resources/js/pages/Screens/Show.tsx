@@ -3,6 +3,7 @@ import {
     Button,
     Callout,
     Card,
+    Checkbox,
     Dropdown,
     Heading,
     Input,
@@ -445,6 +446,21 @@ function CustomFieldInput({ field, value, onChange }: CustomFieldInputProps) {
                 />
             );
         case 'select':
+            if (field.multiple === true) {
+                return (
+                    <Checkbox.Group
+                        label={label}
+                        description={description}
+                        value={selectedValues(value)}
+                        onValueChange={onChange}
+                    >
+                        {options(field).map((option) => (
+                            <Checkbox key={option.value} value={option.value} label={option.label} />
+                        ))}
+                    </Checkbox.Group>
+                );
+            }
+
             return (
                 <Select label={label} description={description} value={text} onValueChange={onChange}>
                     {options(field).map((option) => (
@@ -518,6 +534,18 @@ function options(field: CustomField): { label: string; value: string }[] {
             ? Object.entries(option).map(([label, value]) => ({ label, value: String(value) }))
             : [{ label: String(option), value: String(option).replaceAll(' ', '_').toLowerCase() }],
     );
+}
+
+/** The ticked options of a multiple select, which recipes may also default to as comma-separated text. */
+function selectedValues(value: ConfigValue | undefined): string[] {
+    if (Array.isArray(value)) {
+        return value.map(String);
+    }
+
+    return String(value ?? '')
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item !== '');
 }
 
 function inputType(fieldType: string): string {

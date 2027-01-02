@@ -155,6 +155,37 @@ async fn updating_keeps_only_the_recipe_settings(app: Application) -> laravel::R
 }
 
 #[laravel::test]
+async fn updating_stores_every_option_of_a_multiple_select(app: Application) -> laravel::Result<()> {
+    let screen = Screen::factory()
+        .state(|screen, _| {
+            screen.configuration_template(ConfigurationTemplate {
+                custom_fields: vec![json!({
+                    "keyname": "area",
+                    "field_type": "select",
+                    "multiple": true,
+                    "options": [{ "Europe": "europe" }, { "Africa": "africa" }],
+                })],
+            })
+        })
+        .create()
+        .await?;
+
+    app.put(format!("/screens/{}", screen.id))
+        .json(json!({
+            "name": "Ridgelines",
+            "data_stale_minutes": 30,
+            "configuration": { "area": ["europe", "africa"] },
+        }))
+        .await
+        .assert_redirect();
+
+    let screen = Screen::find_or_fail(screen.id).await?;
+    assert_eq!(screen.configuration, json!({ "area": ["europe", "africa"] }));
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn updating_requires_a_name_and_an_interval(app: Application) -> laravel::Result<()> {
     let screen = Screen::factory().create().await?;
 
