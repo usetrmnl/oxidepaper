@@ -1,11 +1,12 @@
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
+use serde::Serialize;
 use serde_json::{Map, Value, json};
 
 use super::devices::{approved_devices, available_screens};
 use crate::actions::{recipe_archives, recipes, transforms};
-use crate::models::{Device, Screen, Settings, model_options, palette_options};
+use crate::models::{Device, RecipeStrategy, Screen, Settings, model_options, palette_options};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -22,6 +23,13 @@ pub struct ScreenInput {
 #[laravel::query]
 pub struct ForDevice {
     pub device: Option<u64>,
+}
+
+/// The URLs a polling recipe fetches with its current configuration, or why they can't be rendered.
+#[derive(Default, Serialize)]
+pub struct Polling {
+    urls: Vec<String>,
+    error: Option<String>,
 }
 
 pub async fn index() -> laravel::Result<Page> {
@@ -47,12 +55,9 @@ pub async fn create(Query(target): Query<ForDevice>) -> laravel::Result<Page> {
 }
 
 pub async fn show(screen: Screen) -> laravel::Result<Page> {
-    let (polling_urls, polling_error) = match recipes::polling_urls(&screen).await {
-        Ok(urls) => (urls, None),
-        Err(error) => (Vec::new(), Some(error.to_string())),
-    };
     let form_fields: Vec<Value> = screen.form_fields().into_iter().cloned().collect();
     let source_files = recipe_archives::files(&screen);
+    let polled = screen.clone();
 
     Ok(inertia::render(
         "Screens/Show",
@@ -60,8 +65,8 @@ pub async fn show(screen: Screen) -> laravel::Result<Page> {
             screen,
             form_fields,
             source_files,
-            polling_urls,
-            polling_error,
+            // Rendering Liquid starts an external process, which would hold up the page...
+            polling => inertia::defer(async move || polling(&polled).await),
             transforms_enabled => transforms::runner_url().is_some(),
             default_timezone => Settings::current().await?.timezone,
             models => model_options(),
@@ -71,6 +76,20 @@ pub async fn show(screen: Screen) -> laravel::Result<Page> {
             server_url => laravel::config().app.url.clone(),
         },
     ))
+}
+
+async fn polling(screen: &Screen) -> Polling {
+    if screen.data_strategy != RecipeStrategy::Polling {
+        return Polling::default();
+    }
+
+    match recipes::polling_urls(screen).await {
+        Ok(urls) => Polling { urls, error: None },
+        Err(error) => Polling {
+            urls: Vec::new(),
+            error: Some(error.to_string()),
+        },
+    }
 }
 
 pub async fn update(

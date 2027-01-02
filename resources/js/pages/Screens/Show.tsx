@@ -30,7 +30,7 @@ import {
     PlusIcon,
     TrashIcon,
 } from '@heroicons/react/24/outline';
-import { router, useForm } from '@inertiajs/react';
+import { Deferred, router, useForm } from '@inertiajs/react';
 import { useState, type DragEvent, type ReactNode } from 'react';
 import AddToPlaylistModal from '@/components/AddToPlaylistModal';
 import HighlightedCode from '@/components/HighlightedCode';
@@ -51,12 +51,17 @@ import {
     type ScreenOption,
 } from '@/types/screen';
 
+interface Polling {
+    urls: string[];
+    error: string | null;
+}
+
 interface Props {
     screen: Screen;
     form_fields: CustomField[];
     source_files: RecipeFile[];
-    polling_urls: string[];
-    polling_error: string | null;
+    /** Loads after the page, since rendering the URLs takes a moment. */
+    polling?: Polling;
     transforms_enabled: boolean;
     default_timezone: string;
     models: ModelOption[];
@@ -70,8 +75,7 @@ export default function Show({
     screen,
     form_fields,
     source_files,
-    polling_urls,
-    polling_error,
+    polling,
     transforms_enabled,
     default_timezone,
     models,
@@ -161,12 +165,7 @@ export default function Show({
             <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
                 <div className="space-y-8">
                     <SettingsForm screen={screen} fields={form_fields} defaultTimezone={default_timezone} />
-                    <DataSection
-                        screen={screen}
-                        pollingUrls={polling_urls}
-                        pollingError={polling_error}
-                        transformsEnabled={transforms_enabled}
-                    />
+                    <DataSection screen={screen} polling={polling} transformsEnabled={transforms_enabled} />
                 </div>
                 <section className="space-y-3">
                     <Heading size="lg" level={2}>
@@ -554,12 +553,11 @@ function inputType(fieldType: string): string {
 
 interface DataSectionProps {
     screen: Screen;
-    pollingUrls: string[];
-    pollingError: string | null;
+    polling?: Polling;
     transformsEnabled: boolean;
 }
 
-function DataSection({ screen, pollingUrls, pollingError, transformsEnabled }: DataSectionProps) {
+function DataSection({ screen, polling, transformsEnabled }: DataSectionProps) {
     const hasTransform = screen.transform_language != null && screen.transform_code != null;
     const fetches = screen.data_strategy === 'polling' || (screen.data_strategy === 'static' && hasTransform);
     const unsupported = unsupportedStrategies[screen.data_strategy];
@@ -579,18 +577,20 @@ function DataSection({ screen, pollingUrls, pollingError, transformsEnabled }: D
                         <Text size="sm" variant="subtle">
                             {screen.polling_verb.toUpperCase()} with the current configuration:
                         </Text>
-                        {pollingUrls.map((url) => (
-                            <code key={url} className="block font-mono text-sm break-all">
-                                {url}
-                            </code>
-                        ))}
-                        {pollingUrls.length === 0 && !pollingError && (
-                            <Text variant="subtle">The recipe has no polling URL.</Text>
-                        )}
+                        <Deferred data="polling" fallback={<Text variant="subtle">Loading…</Text>}>
+                            {polling?.urls.map((url) => (
+                                <code key={url} className="block font-mono text-sm break-all">
+                                    {url}
+                                </code>
+                            ))}
+                            {polling?.urls.length === 0 && !polling.error && (
+                                <Text variant="subtle">The recipe has no polling URL.</Text>
+                            )}
+                        </Deferred>
                     </Card>
-                    {pollingError && (
+                    {polling?.error && (
                         <Callout icon={ExclamationTriangleIcon} color="red" className="wrap-anywhere">
-                            {pollingError}
+                            {polling.error}
                         </Callout>
                     )}
                     {screen.error && (

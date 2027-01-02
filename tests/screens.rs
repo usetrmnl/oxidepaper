@@ -62,8 +62,10 @@ async fn show_lists_the_settings_without_the_author_bio(app: Application) -> lar
         .component("Screens/Show")
         .has_count("form_fields", 1)
         .equals("form_fields.0.keyname", "city")
-        .equals("polling_urls.0", "https://example.com/weather")
-        .has("server_url");
+        .has("server_url")
+        .load_deferred_props()
+        .await
+        .equals("polling.urls.0", "https://example.com/weather");
 
     Ok(())
 }
@@ -107,7 +109,7 @@ async fn show_offers_the_default_timezone_for_timezone_fields(app: Application) 
 }
 
 #[laravel::test]
-async fn show_fills_the_polling_url_with_the_settings(app: Application) -> laravel::Result<()> {
+async fn show_fills_the_polling_url_with_the_settings_after_the_page_loads(app: Application) -> laravel::Result<()> {
     let processes = process::fake().with("*trmnl-liquid-cli*", "https://example.com/weather?city=Vienna\n");
     let screen = Screen::factory()
         .polling("https://example.com/weather?city={{ city }}")
@@ -115,12 +117,18 @@ async fn show_fills_the_polling_url_with_the_settings(app: Application) -> larav
         .create()
         .await?;
 
-    app.get(format!("/screens/{}", screen.id))
+    let page = app
+        .get(format!("/screens/{}", screen.id))
         .await
         .assert_ok()
-        .assert_inertia()
-        .equals("polling_urls.0", "https://example.com/weather?city=Vienna");
+        .assert_inertia();
 
+    page.missing("polling").deferred("default", &["polling"]);
+    processes.assert_nothing_ran();
+
+    page.load_deferred_props()
+        .await
+        .equals("polling.urls.0", "https://example.com/weather?city=Vienna");
     processes.assert_ran_where(|process| process.command().contains("trmnl-liquid-cli"));
 
     Ok(())
